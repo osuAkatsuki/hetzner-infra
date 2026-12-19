@@ -48,6 +48,10 @@ limits_config:
     - selector: '{job="nginx"}'
       priority: 1
       period: 2160h # 90 days
+    # so do failed logins, which Alloy labels
+    - selector: '{event="failed_login"}'
+      priority: 1
+      period: 2160h # 90 days
   # Retention still runs; this only rejects on-demand deletes through /loki/api/v1/delete, which
   # anything that can reach Loki could otherwise use to erase logs
   deletion_mode: disabled
