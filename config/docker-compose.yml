@@ -110,20 +110,6 @@ services:
 
   # === Web frontends ===
 
-  hanayo:
-    image: ghcr.io/osuakatsuki/hanayo:latest
-    restart: unless-stopped
-    extra_hosts: *extra-hosts
-    logging: *json-log-rotation
-    ports:
-      - "46221:46221"
-    entrypoint: ["bash", "-c", "set -a && source ./scripts/start.sh"]
-    environment:
-      <<: *vault-env
-      APP_ENV: "production"
-      APP_COMPONENT: "api"
-      APP_PORT: "46221"
-
   # Has no secrets: everything it shows comes from the API.
   website:
     image: ghcr.io/osuakatsuki/website:latest

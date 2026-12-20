@@ -98,7 +98,7 @@ These are the minimum services for a functional osu! server:
 | beatmaps-service | [osuAkatsuki/beatmaps-service](https://github.com/osuAkatsuki/beatmaps-service) | 8080 | Beatmap metadata & files |
 | performance-service | [osuAkatsuki/performance-service](https://github.com/osuAkatsuki/performance-service) | 8665 | PP calculation |
 | akatsuki-api | [osuAkatsuki/akatsuki-api](https://github.com/osuAkatsuki/akatsuki-api) | 40001 | REST API |
-| hanayo | [osuAkatsuki/hanayo](https://github.com/osuAkatsuki/hanayo) | 46221 | Website frontend |
+| website | [osuAkatsuki/website](https://github.com/osuAkatsuki/website) | 3200 | Website |
 
 Clone each service, copy `.env.example` to `.env`, and fill in the connection details:
 
@@ -132,7 +132,7 @@ score-service  (needs beatmaps-service, performance-service, MySQL, Redis, S3)
 bancho-service-rs  (needs beatmaps-service, performance-service, MySQL, Redis)
 
 akatsuki-api  (standalone - needs MySQL, Redis)
-hanayo  (needs akatsuki-api, MySQL, Redis)
+website  (needs akatsuki-api)
 ```
 
 Start services bottom-up: beatmaps-service first, then performance-service, then the rest.
