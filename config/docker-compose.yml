@@ -124,6 +124,19 @@ services:
       APP_COMPONENT: "api"
       APP_PORT: "46221"
 
+  # Has no secrets: everything it shows comes from the API.
+  website:
+    image: ghcr.io/osuakatsuki/website:latest
+    restart: unless-stopped
+    extra_hosts: *extra-hosts
+    logging: *json-log-rotation
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:3200:3000"
+    environment:
+      API_URL: "http://host.docker.internal:40001"
+      PROFILE_HISTORY_URL: "http://host.docker.internal:8085"
+
   akatsuki-api:
     image: ghcr.io/osuakatsuki/akatsuki-api:latest
     restart: unless-stopped
