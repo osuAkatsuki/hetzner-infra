@@ -34,6 +34,7 @@ pip3 install --break-system-packages awscli
 echo "=== Configuring firewall ==="
 bash scripts/apply-firewall.sh
 install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
+install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
 systemctl daemon-reload
 systemctl enable akatsuki-firewall.service
 

@@ -65,7 +65,12 @@ jobs:
             # Apply firewall rules, and re-apply them at boot
             bash scripts/apply-firewall.sh
             install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
+            install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
             systemctl daemon-reload
+            # The unit's setting applies from MySQL's next start on, so set it for the running one too
+            if systemctl is-active -q mysql; then
+              choom -n "$(systemctl show mysql -p OOMScoreAdjust --value)" -p "$(systemctl show mysql -p MainPID --value)"
+            fi
             systemctl enable akatsuki-firewall.service
 
             # Restart data services only if their configs changed. Redis is copied and restarted in
