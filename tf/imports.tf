@@ -18,7 +18,6 @@ locals {
     "rework"           = "e3e21a2cfcf8d367fb84fffd12881f8d"
     "reworks"          = "660b7bf2540aeb1d28590e866876ca44"
     "s"                = "607a671bcc399aee897f192ffbf904e2"
-    "users"            = "3928f2c5460fb3d651895ef4dc747795"
     "vault"            = "4661649de0c6385b1bc5c4a10c33ba8f"
     "www"              = "d37fc100eb9a8a0eec2f25281d95a7b1"
   }

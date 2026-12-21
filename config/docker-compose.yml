@@ -96,19 +96,18 @@ services:
 
   # === Web frontends ===
 
-  hanayo:
-    image: ghcr.io/osuakatsuki/hanayo:latest
+  # Has no secrets: everything it shows comes from the API.
+  website:
+    image: ghcr.io/osuakatsuki/website:latest
     restart: unless-stopped
     extra_hosts: *extra-hosts
     logging: *json-log-rotation
+    mem_limit: 512m
     ports:
-      - "46221:46221"
-    entrypoint: ["bash", "-c", "set -a && source ./scripts/start.sh"]
+      - "127.0.0.1:3200:3000"
     environment:
-      <<: *vault-env
-      APP_ENV: "production"
-      APP_COMPONENT: "api"
-      APP_PORT: "46221"
+      API_URL: "http://host.docker.internal:40001"
+      PROFILE_HISTORY_URL: "http://host.docker.internal:8085"
 
   akatsuki-api:
     image: ghcr.io/osuakatsuki/akatsuki-api:latest
@@ -123,8 +122,6 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "api"
       APP_PORT: "40001"
-
-  # akatsuki-web: excluded — experimental SPA, not needed on Hetzner
 
   admin-panel:
     image: ghcr.io/osuakatsuki/admin-panel:latest

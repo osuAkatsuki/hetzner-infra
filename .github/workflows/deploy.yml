@@ -29,6 +29,13 @@ jobs:
             git checkout -f -B main origin/main
             git clean -fd
 
+            # The database backup runs on the host from cron.
+            if ! command -v age >/dev/null; then
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get install -y --no-install-recommends age
+            fi
+            age --version
+
             # Apply config changes
             install -D -m 0644 config/apt/apt.conf.d/99-akatsuki-periodic-upgrades /etc/apt/apt.conf.d/99-akatsuki-periodic-upgrades
             test "$(apt-config shell UPDATE_PACKAGE_LISTS APT::Periodic::Update-Package-Lists)" = "UPDATE_PACKAGE_LISTS='0'"
@@ -58,7 +65,12 @@ jobs:
             # Apply firewall rules, and re-apply them at boot
             bash scripts/apply-firewall.sh
             install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
+            install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
             systemctl daemon-reload
+            # The unit's setting applies from MySQL's next start on, so set it for the running one too
+            if systemctl is-active -q mysql; then
+              choom -n "$(systemctl show mysql -p OOMScoreAdjust --value)" -p "$(systemctl show mysql -p MainPID --value)"
+            fi
             systemctl enable akatsuki-firewall.service
 
             # Restart data services only if their configs changed. Redis is copied and restarted in

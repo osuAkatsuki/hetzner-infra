@@ -20,7 +20,6 @@ locals {
     "rework",
     "reworks",
     "s",
-    "users",
     "vault",
     "www",
   ])

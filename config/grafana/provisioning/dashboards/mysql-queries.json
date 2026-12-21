@@ -1,0 +1,265 @@
+{
+  "uid": "mysql-queries",
+  "title": "MySQL queries",
+  "tags": [
+    "mysql-integration"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "slower_than",
+        "label": "Slower on average than",
+        "type": "custom",
+        "query": "0 s : 0, 0.1 s : 0.1, 0.5 s : 0.5, 1 s : 1, 10 s : 10",
+        "options": [
+          {
+            "selected": false,
+            "text": "0 s",
+            "value": "0"
+          },
+          {
+            "selected": false,
+            "text": "0.1 s",
+            "value": "0.1"
+          },
+          {
+            "selected": true,
+            "text": "0.5 s",
+            "value": "0.5"
+          },
+          {
+            "selected": false,
+            "text": "1 s",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "10 s",
+            "value": "10"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "0.5 s",
+          "value": "0.5"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
+        "name": "seen_within",
+        "label": "Ran in the last",
+        "type": "custom",
+        "query": "1 day : 1, 2 days : 2, 7 days : 7, 90 days : 90",
+        "options": [
+          {
+            "selected": false,
+            "text": "1 day",
+            "value": "1"
+          },
+          {
+            "selected": true,
+            "text": "2 days",
+            "value": "2"
+          },
+          {
+            "selected": false,
+            "text": "7 days",
+            "value": "7"
+          },
+          {
+            "selected": false,
+            "text": "90 days",
+            "value": "90"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "2 days",
+          "value": "2"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Queries by the time they take per day",
+      "description": "From MySQL's own statistics, which start over when it restarts. Each row is one kind of query, with ? for its values. Those that ran only once are left out. All numbers are averages since the date in \"Since\", so a query that only recently became slow stands out less.",
+      "gridPos": {
+        "h": 24,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "WITH running AS (\n  SELECT digest_text, count_star AS runs, avg_timer_wait / 1e12 AS seconds, sum_rows_examined / count_star AS rows_read, first_seen,\n         GREATEST(1, TIMESTAMPDIFF(MINUTE, first_seen, NOW()) / 1440) AS days, sum_timer_wait / 1e12 / 60 AS minutes\n  FROM performance_schema.events_statements_summary_by_digest\n  WHERE last_seen > NOW() - INTERVAL $seen_within DAY AND count_star > 1\n), daily AS (\n  SELECT *, minutes / days AS minutes_per_day, SUM(minutes / days) OVER () AS all_minutes_per_day FROM running\n)\nSELECT seconds AS \"Average\", runs / days AS \"Runs per day\", minutes_per_day AS \"Minutes per day\",\n       minutes_per_day / all_minutes_per_day AS \"Share of all query time\", rows_read AS \"Rows read per run\", DATE(first_seen) AS \"Since\",\n       REPLACE(REPLACE(digest_text, '`', ''), ' . ', '.') AS \"Query\"\nFROM daily\nWHERE seconds >= $slower_than\nORDER BY minutes_per_day DESC\nLIMIT 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Runs per day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Minutes per day"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of all query time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows read per run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    }
+  ]
+}

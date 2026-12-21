@@ -28,12 +28,13 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
     postgresql postgresql-contrib postgresql-16-postgis-3 \
     nginx \
     python3-pip python3-venv \
-    curl jq
+    age curl jq
 pip3 install --break-system-packages awscli
 
 echo "=== Configuring firewall ==="
 bash scripts/apply-firewall.sh
 install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
+install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
 systemctl daemon-reload
 systemctl enable akatsuki-firewall.service
 

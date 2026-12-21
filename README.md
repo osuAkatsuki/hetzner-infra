@@ -97,7 +97,7 @@ These are the minimum services for a functional osu! server:
 | beatmaps-service | [osuAkatsuki/beatmaps-service](https://github.com/osuAkatsuki/beatmaps-service) | 8080 | Beatmap metadata & files |
 | performance-service | [osuAkatsuki/performance-service](https://github.com/osuAkatsuki/performance-service) | 8665 | PP calculation |
 | akatsuki-api | [osuAkatsuki/akatsuki-api](https://github.com/osuAkatsuki/akatsuki-api) | 40001 | REST API |
-| hanayo | [osuAkatsuki/hanayo](https://github.com/osuAkatsuki/hanayo) | 46221 | Website frontend |
+| website | [osuAkatsuki/website](https://github.com/osuAkatsuki/website) | 3200 | Website |
 
 Clone each service, copy `.env.example` to `.env`, and fill in the connection details:
 
@@ -131,7 +131,7 @@ score-service-rs  (needs beatmaps-service, performance-service, MySQL, Redis, S3
 bancho-service-rs  (needs beatmaps-service, performance-service, MySQL, Redis)
 
 akatsuki-api  (standalone - needs MySQL, Redis)
-hanayo  (needs akatsuki-api, MySQL, Redis)
+website  (needs akatsuki-api)
 ```
 
 Start services bottom-up: beatmaps-service first, then performance-service, then the rest.
@@ -182,7 +182,7 @@ Application images are built and deployed from each service's own repo; their de
 2. **Origin certificate**: install the Cloudflare origin certificate at `/etc/ssl/certs/akatsuki-origin.pem` and its key at `/etc/ssl/private/akatsuki-origin.key`.
 3. **Bootstrap**: clone this repo to `/opt/akatsuki/hetzner-infra`, create `.env` from `.env.example`, then run `set -a && source .env && set +a && ./setup.sh`.
 4. Follow the manual steps `setup.sh` prints at the end (unseal Vault, create `/opt/akatsuki/.env`, restore MySQL, start services).
-   Backups contain the `akatsuki` database but not MySQL's accounts, so recreate those by hand after restoring. Each service's password is in its Vault entry.
+   Backups contain the `akatsuki` database but not MySQL's accounts, so recreate those by hand after restoring. Each service's password is in its Vault entry. Grafana's `grafana_ro` reads the `akatsuki` database and, for the MySQL queries dashboard, `performance_schema.events_statements_summary_by_digest`.
 
 Secrets are kept out of the repo, in these files on the host:
 
