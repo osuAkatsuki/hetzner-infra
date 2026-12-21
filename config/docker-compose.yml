@@ -205,6 +205,8 @@ services:
       <<: *vault-env
       APP_ENV: "production"
       APP_COMPONENT: "amqp-processor"
+      AKATSUKI_API_BASE_URL: "http://host.docker.internal:40001"
+      SCORE_SERVICE_BASE_URL: "http://host.docker.internal:7001"
 
   air-conditioning-service:
     image: ghcr.io/osuakatsuki/air-conditioning-service:latest
@@ -219,6 +221,8 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "api"
       APP_PORT: "8088"
+      AkatsukiApiBaseUrl: "http://host.docker.internal:40001"
+      PerformanceServiceBaseUrl: "http://host.docker.internal:8665"
 
   rework-frontend:
     image: ghcr.io/osuakatsuki/rework-frontend:latest
