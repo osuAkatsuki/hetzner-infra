@@ -108,6 +108,7 @@ services:
     environment:
       API_URL: "http://host.docker.internal:40001"
       PROFILE_HISTORY_URL: "http://host.docker.internal:8085"
+      GAME_SERVER_URL: "http://host.docker.internal:5001"
 
   akatsuki-api:
     image: ghcr.io/osuakatsuki/akatsuki-api:latest
