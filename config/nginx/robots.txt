@@ -22,8 +22,21 @@ Disallow: /irc
 Disallow: /link-
 Disallow: /clans/create
 
-# Keep canonical public pages crawlable, but avoid filtered duplicates
+# Keep canonical public pages crawlable, but avoid filtered duplicates. The longest matching rule wins, so the
+# Allow lines below let through each leaderboard (?mode=&rx=, ?of=clans&mode=&rx=) and each page's translation
+# (?lang=, always the last parameter), while pages, sorts and countries of a leaderboard stay out.
 Disallow: /u/*?
 Disallow: /c/*?
 Disallow: /leaderboard?
 Disallow: /clans?
+Allow: /u/*?lang=
+Allow: /c/*?lang=
+Allow: /leaderboard?mode=
+Allow: /leaderboard?of=clans&mode=
+Disallow: /leaderboard?mode=*&sort=
+Disallow: /leaderboard?mode=*&country=
+Disallow: /leaderboard?mode=*&p=
+Disallow: /leaderboard?of=clans&mode=*&sort=
+Disallow: /leaderboard?of=clans&mode=*&p=
+
+Sitemap: https://akatsuki.gg/sitemap.xml
