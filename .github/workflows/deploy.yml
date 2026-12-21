@@ -45,9 +45,10 @@ jobs:
             systemctl restart systemd-journald
             journalctl --vacuum-size=1G
             cp config/docker-compose.yml /opt/akatsuki/docker-compose.yml
-            cp config/mysql/99-akatsuki.cnf /etc/mysql/mysql.conf.d/99-akatsuki.cnf
             # Ensure default mysqld.cnf doesn't override our bind-address
             sed -i 's/^bind-address\s*=\s*127.0.0.1/bind-address = 0.0.0.0/' /etc/mysql/mysql.conf.d/mysqld.cnf
+            # Makes the running MySQL match its config, live where it can, restarting only where it must
+            bash scripts/apply-mysql-config.sh
             # What Grafana's MySQL user may read, applied every time so that the file is what's in effect
             mysql < config/mysql/grafana_ro.sql
             cp config/cron/akatsuki /etc/cron.d/akatsuki
@@ -81,7 +82,7 @@ jobs:
               cp config/redis/redis.conf /etc/redis/redis.conf
               systemctl restart redis-server
             fi
-            # MySQL and Vault require manual restart for safety
+            # Vault requires a manual restart, because it starts sealed
 
             # Apply docker-compose.yml: recreates containers whose config changed, starts any that are
             # stopped, and removes those of services it no longer declares. Cron services are
