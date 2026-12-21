@@ -157,6 +157,8 @@ prometheus.exporter.mysql "default" {
 
 prometheus.exporter.redis "default" {
 	redis_addr = "127.0.0.1:6379"
+	// The game's sessions, for "Online Users (now)" in the product overview
+	check_single_keys = ["akatsuki:bancho:sessions"]
 }
 
 // CPU, memory and disk I/O per Docker container

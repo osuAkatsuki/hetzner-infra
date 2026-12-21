@@ -1,5 +1,12 @@
 apiVersion: 1
 
+# Any Grafana user can send any query to a data source, whatever the dashboards contain. So MySQL's user may only read
+# what the dashboards need (config/mysql/grafana_ro.sql), and Redis isn't one: the online count comes from Alloy's Redis
+# exporter.
+deleteDatasources:
+  - name: Redis
+    orgId: 1
+
 datasources:
   - name: Prometheus
     uid: prometheus
@@ -30,10 +37,3 @@ datasources:
       connMaxLifetime: 14400
     secureJsonData:
       password: $GRAFANA_READONLY_PASSWORD
-
-  - name: Redis
-    uid: redis
-    type: redis-datasource
-    access: proxy
-    url: redis://127.0.0.1:6379
-    editable: true

@@ -14,11 +14,11 @@
       "title": "Online Users (now)",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
-      "datasource": { "type": "redis-datasource", "uid": "redis" },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "command": "hlen",
-          "keyName": "akatsuki:bancho:sessions",
+          "expr": "max(redis_key_size{key=\"akatsuki:bancho:sessions\"})",
+          "instant": true,
           "refId": "A"
         }
       ],
