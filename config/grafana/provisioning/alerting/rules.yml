@@ -159,3 +159,37 @@ groups:
           description: Its output is in Loki ({job="cron", service="sql-backup"}) and /opt/akatsuki/logs/sql-backup.log on the host.
         notification_settings:
           receiver: Discord alerts
+
+  - orgId: 1
+    name: Players
+    folder: Server alerts
+    interval: 5m
+    rules:
+      - uid: daily-email-limit-reached
+        title: A daily email limit is reached
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              # akatsuki-api logs it when password resets, email changes or data exports reach their daily cap
+              # (common/mail/mail.go). Until the next day, nobody gets those emails.
+              expr: sum(count_over_time({service="akatsuki-api"} |= "The daily limit for a kind of email is reached" [10m])) or vector(0)
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Players can't get password reset, email change or data export emails until tomorrow.
+          description: A daily cap of akatsuki-api was reached, which is far above a busy day. Its log line names the kind of email.
+        notification_settings:
+          receiver: Discord alerts
