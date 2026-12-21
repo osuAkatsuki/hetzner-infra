@@ -1,7 +1,7 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# new-cron: recalc ranks, fix donor badges, freeze timers, update caches (every 30m)
+# new-cron: rebuild rankings, expire Akatsuki+ perks, fix titles, update homepage caches (every 30m)
 */30 * * * * root cd /opt/akatsuki && docker compose run --rm --no-deps new-cron >> /opt/akatsuki/logs/new-cron.log 2>&1
 
 # profile-history: snapshot user stats (daily at 00:00 UTC)

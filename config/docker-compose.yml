@@ -137,8 +137,6 @@ services:
       APP_COMPONENT: "api"
       APP_PORT: "40001"
 
-  # akatsuki-web: excluded — experimental SPA, not needed on Hetzner
-
   admin-panel:
     image: ghcr.io/osuakatsuki/admin-panel:latest
     restart: unless-stopped
