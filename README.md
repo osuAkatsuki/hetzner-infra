@@ -171,6 +171,7 @@ Push to `main` triggers CI (`.github/workflows/deploy.yml`), which SSHes to the 
 
 - Copies host config (apt, journald, MySQL, cron, logrotate, Vault, nginx) into place. `/etc/nginx/sites-enabled` is mirrored, so deleting a file from the repo removes that site. nginx is validated and reloaded.
 - Applies the firewall and enables `akatsuki-firewall.service`, which re-applies it at boot.
+- Makes Docker match `config/docker/daemon.json` (`scripts/apply-docker-config.py`): it reloads Docker for settings that Docker reloads, and restarts it only for others. Docker runs with `live-restore`, so a restart keeps containers running, and their published ports stop answering for about a second; the script refuses a restart without it.
 - Restarts Redis if `redis.conf` changed. CI never restarts MySQL or Vault; restart those by hand (Vault then needs unsealing).
 - Runs `docker compose up -d`, which recreates containers whose definition changed and starts any that are stopped (cron services are profile-gated and stay off). Then restarts any container whose mounted config under `config/` changed after it started.
 

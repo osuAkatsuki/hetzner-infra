@@ -38,6 +38,11 @@ iptables -A DOCKER-USER -j RETURN
 # Loopback (all inter-service traffic)
 iptables -A INPUT -i lo -j ACCEPT
 
+# Without Docker's userland proxy, the container bridges accept packets addressed to 127.0.0.0/8 (route_localnet), so
+# that nginx's connections to 127.0.0.1 reach containers through NAT. So a container could also reach services that
+# listen on 127.0.0.1 only. Drop new connections to loopback addresses that arrive anywhere but lo; answers and NAT pass.
+iptables -A INPUT ! -i lo -d 127.0.0.0/8 -m conntrack ! --ctstate RELATED,ESTABLISHED,DNAT -j DROP
+
 # Docker bridge networks (containers reach host services via host.docker.internal)
 iptables -A INPUT -s 172.17.0.0/16 -j ACCEPT
 iptables -A INPUT -s 172.18.0.0/16 -j ACCEPT

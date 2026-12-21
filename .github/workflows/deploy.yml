@@ -66,6 +66,8 @@ jobs:
 
             # Apply firewall rules, and re-apply them at boot
             bash scripts/apply-firewall.sh
+            # Makes the running Docker match its config, reloading where it can, restarting only where it must
+            python3 scripts/apply-docker-config.py
             install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
             install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
             systemctl daemon-reload
