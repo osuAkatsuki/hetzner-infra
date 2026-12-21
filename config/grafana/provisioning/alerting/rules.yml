@@ -98,6 +98,41 @@ groups:
         notification_settings:
           receiver: Discord alerts
 
+      - uid: leaderboard-errors
+        title: High rate of in-game leaderboard errors
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              # score-service-rs answers an in-game leaderboard it can't serve with HTTP 200 and the
+              # 5-byte body "error" (src/api/osu_web/scores.rs), so the 5xx alert can't see it. This is
+              # the share of leaderboard requests answered that way over 5 minutes, when there were more
+              # than 100. A wrong password gets the same answer, so it is rarely zero; it stayed under
+              # 4% in every 5 minutes of the week before this rule.
+              expr: |-
+                sum(count_over_time({job="nginx", log="access"} |= "osu-osz2-getscores.php" | pattern `[<_>] <_> - "<_> <_> <uri>" <status> <bytes> <_>` | uri = "/web/osu-osz2-getscores.php" | status = "200" | bytes = "5" [5m]))
+                /
+                (sum(count_over_time({job="nginx", log="access"} |= "osu-osz2-getscores.php" | pattern `[<_>] <_> - "<_> <_> <uri>" <status> <bytes> <_>` | uri = "/web/osu-osz2-getscores.php" [5m])) > 100)
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0.05] } }]
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ with $values.A }}{{ humanizePercentage .Value }} of in-game leaderboard requests failed over the last 5 minutes.{{ end }}'
+          description: score-service-rs answered them with "error" instead of a leaderboard. Its logs ({service="score-service-rs"} |= "unexpected error") show why; wrong passwords aren't logged.
+        notification_settings:
+          receiver: Discord alerts
+
       - uid: mysql-down
         title: MySQL down
         condition: B
