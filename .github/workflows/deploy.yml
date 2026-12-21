@@ -83,10 +83,10 @@ jobs:
             fi
             # MySQL and Vault require manual restart for safety
 
-            # Apply docker-compose.yml: recreates containers whose config changed and starts any
-            # that are stopped. Cron services are profile-gated and stay off. This doesn't pull
-            # images; each app's own deploy pulls its image.
-            docker compose -f /opt/akatsuki/docker-compose.yml up -d
+            # Apply docker-compose.yml: recreates containers whose config changed, starts any that are
+            # stopped, and removes those of services it no longer declares. Cron services are
+            # profile-gated and stay off. This doesn't pull images; each app's own deploy pulls its image.
+            docker compose -f /opt/akatsuki/docker-compose.yml up -d --remove-orphans
 
             # Compose doesn't track the contents of mounted config files (e.g. prometheus.yml), so
             # restart any container whose mounted repo config changed after the container started.
