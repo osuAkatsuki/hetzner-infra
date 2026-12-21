@@ -12,4 +12,6 @@ GRANT SELECT ON akatsuki.users_achievements TO 'grafana_ro'@'127.0.0.1';
 GRANT SELECT ON akatsuki.achievements TO 'grafana_ro'@'127.0.0.1';
 GRANT SELECT ON akatsuki.matches TO 'grafana_ro'@'127.0.0.1';
 GRANT SELECT (id, privileges, donor_expire, latest_activity, register_datetime) ON akatsuki.users TO 'grafana_ro'@'127.0.0.1';
-GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'grafana_ro'@'127.0.0.1';
+-- Not QUERY_SAMPLE_TEXT: a sample of a query can hold the values that a client put into it, such as an e-mail address.
+GRANT SELECT (DIGEST_TEXT, COUNT_STAR, SUM_TIMER_WAIT, AVG_TIMER_WAIT, SUM_ROWS_EXAMINED, FIRST_SEEN, LAST_SEEN)
+    ON performance_schema.events_statements_summary_by_digest TO 'grafana_ro'@'127.0.0.1';
