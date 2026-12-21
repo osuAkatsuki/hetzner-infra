@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Akatsuki Hetzner Firewall Rules
 #
-# Policy: DROP all inbound by default (IPv4 and IPv6), allow only:
+# Policy: DROP all inbound by default (IPv4 and IPv6), for the host and for containers, allow only:
 #   - SSH (22) from anywhere
 #   - HTTP (80) and HTTPS (443) from Cloudflare IPv4 ranges only
 #   - Everything on loopback (services communicate via 127.0.0.1)
@@ -20,9 +20,20 @@ iptables -F OUTPUT
 
 iptables -P INPUT DROP
 # FORWARD must be ACCEPT for Docker bridge networking (port publishing, cross-container traffic).
-# Security is enforced by INPUT DROP policy + Cloudflare-only rules.
+# INPUT doesn't cover containers: their published ports are reached through Docker's DNAT and FORWARD. DOCKER-USER
+# below does.
 iptables -P FORWARD ACCEPT
 iptables -P OUTPUT ACCEPT
+
+# Containers: nothing from the internet reaches them directly. nginx on the host reaches them at 127.0.0.1, and they
+# reach each other over the Docker bridge, so drop what arrives on the public interface for them, except the answers to
+# connections that they opened. Docker sends forwarded traffic through DOCKER-USER first and leaves its rules alone.
+PUBLIC_INTERFACE=$(ip route get 1.1.1.1 | grep -oP 'dev \K\S+')
+iptables -N DOCKER-USER 2>/dev/null || true
+iptables -F DOCKER-USER
+iptables -A DOCKER-USER -i "$PUBLIC_INTERFACE" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+iptables -A DOCKER-USER -i "$PUBLIC_INTERFACE" -j DROP
+iptables -A DOCKER-USER -j RETURN
 
 # Loopback (all inter-service traffic)
 iptables -A INPUT -i lo -j ACCEPT
