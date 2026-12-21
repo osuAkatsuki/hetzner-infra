@@ -3,9 +3,9 @@
 bind-address = 0.0.0.0
 max_connections = 500
 
-# InnoDB - 4GB buffer pool for 16GB RAM system (CPX42 VPS)
-# Reduced from 8GB: other services use ~8GB, leaving insufficient headroom
-innodb_buffer_pool_size = 4294967296
+# InnoDB - 6 GiB buffer pool on a 16 GiB server (CPX42 VPS). The other services use about 8 GiB, so 8 GiB here leaves
+# too little headroom. It must be a multiple of 512 MiB: the 128 MiB chunk size times the 4 instances.
+innodb_buffer_pool_size = 6442450944
 innodb_buffer_pool_instances = 4
 innodb_flush_log_at_trx_commit = 1
 innodb_flush_method = O_DIRECT
@@ -26,9 +26,9 @@ innodb_redo_log_capacity = 1G
 tmp_table_size = 128M
 max_heap_table_size = 128M
 
-# Binary logging
-log_bin = /var/log/mysql/mysql-bin.log
-max_binlog_size = 100M
+# No binary log: there's no replica, and backups don't replay one. MySQL 8 writes one unless told not to, and with it
+# every commit waits for a second fsync.
+skip-log-bin
 
 # Logging
 log_error = /var/log/mysql/error.log
