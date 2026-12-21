@@ -1,7 +1,10 @@
 -- What Grafana's MySQL data source may read. Any Grafana user can send any query to it, whatever the dashboards contain,
 -- so this is only what the dashboards need, and no personal data: of `users`, only the columns that the product overview
--- counts. Apply it as root with `mysql < config/mysql/grafana_ro.sql` after creating the account, and again whenever a
--- dashboard needs more. The account's password is GRAFANA_READONLY_PASSWORD in /opt/akatsuki/.env.
+-- counts. Every deploy applies it as root, so this file is what's in effect.
+
+-- On a new server, the account starts locked and without a password. Its password is GRAFANA_READONLY_PASSWORD in
+-- /opt/akatsuki/.env: ALTER USER 'grafana_ro'@'127.0.0.1' IDENTIFIED BY '…' ACCOUNT UNLOCK;
+CREATE USER IF NOT EXISTS 'grafana_ro'@'127.0.0.1' ACCOUNT LOCK;
 
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'grafana_ro'@'127.0.0.1';
 
