@@ -1,0 +1,15 @@
+-- What Grafana's MySQL data source may read. Any Grafana user can send any query to it, whatever the dashboards contain,
+-- so this is only what the dashboards need, and no personal data: of `users`, only the columns that the product overview
+-- counts. Apply it as root with `mysql < config/mysql/grafana_ro.sql` after creating the account, and again whenever a
+-- dashboard needs more. The account's password is GRAFANA_READONLY_PASSWORD in /opt/akatsuki/.env.
+
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'grafana_ro'@'127.0.0.1';
+
+GRANT SELECT ON akatsuki.scores TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON akatsuki.scores_relax TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON akatsuki.scores_ap TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON akatsuki.users_achievements TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON akatsuki.achievements TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON akatsuki.matches TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT (id, privileges, donor_expire, latest_activity, register_datetime) ON akatsuki.users TO 'grafana_ro'@'127.0.0.1';
+GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'grafana_ro'@'127.0.0.1';
