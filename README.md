@@ -169,9 +169,10 @@ For simple local dev, you can skip nginx and hit services directly on their port
 
 Push to `main` triggers CI (`.github/workflows/deploy.yml`), which SSHes to the server, checks out `main` in `/opt/akatsuki/hetzner-infra`, and applies it:
 
-- Copies host config (apt, journald, MySQL, cron, logrotate, Vault, nginx) into place. `/etc/nginx/sites-enabled` is mirrored, so deleting a file from the repo removes that site. nginx is validated and reloaded.
+- Copies host config (apt, journald, cron, logrotate, Vault, nginx) into place. `/etc/nginx/sites-enabled` is mirrored, so deleting a file from the repo removes that site. nginx is validated and reloaded.
 - Applies the firewall and enables `akatsuki-firewall.service`, which re-applies it at boot.
 - Makes Docker match `config/docker/daemon.json` (`scripts/apply-docker-config.py`): it reloads Docker for settings that Docker reloads, and restarts it only for others. Docker runs with `live-restore`, so a restart keeps containers running, and their published ports stop answering for about a second; the script refuses a restart without it.
+- Makes MySQL match `config/mysql/99-akatsuki.cnf` (`scripts/apply-mysql-config.sh`): it changes settings while MySQL runs where MySQL allows it, and restarts MySQL only if a setting that can't change live differs. A file that MySQL would refuse at startup fails the deploy, and the previous file stays.
 - Restarts Redis if `redis.conf` changed. CI never restarts MySQL or Vault; restart those by hand (Vault then needs unsealing).
 - Runs `docker compose up -d`, which recreates containers whose definition changed and starts any that are stopped (cron services are profile-gated and stay off). Then restarts any container whose mounted config under `config/` changed after it started.
 
