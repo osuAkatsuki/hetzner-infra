@@ -15,7 +15,8 @@ resource "cloudflare_ruleset" "custom_rules" {
 
   # Scrapers posing as browsers change address on nearly every request, so neither rate limits nor
   # user agents stop them. cf.client.bot is true for the crawlers Cloudflare has verified, such as
-  # search engines. The website ignores the case of paths, hence lower(). This comes before "allow osu!", whose user agent anyone can send.
+  # search engines. The website ignores the case of paths, hence lower(). This comes before
+  # "allow osu!", whose user agent anyone can send.
   rules {
     description = "Challenge visitors to profiles, except verified crawlers"
     expression  = "(http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\"} and starts_with(lower(http.request.uri.path), \"/u/\") and not cf.client.bot)"
