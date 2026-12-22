@@ -1,4 +1,4 @@
-# Cloudflare record IDs of the DNS records created before Terraform managed DNS. Once a record
+# Cloudflare IDs of the DNS records and custom rules created before Terraform managed them. Once one
 # is in state, its import block is a no-op.
 
 locals {
@@ -63,4 +63,9 @@ import {
 import {
   to = cloudflare_record.travel_cmyui_xyz
   id = "${local.cmyui_xyz_zone_id}/44236b75b14cefadca0de28be5791f48"
+}
+
+import {
+  to = cloudflare_ruleset.custom_rules
+  id = "zone/${var.cloudflare_zone_id}/095b1ed850a4487991d95734e5af0f3d"
 }

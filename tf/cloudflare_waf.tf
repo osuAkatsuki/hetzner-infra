@@ -1,17 +1,45 @@
-# Cloudflare keeps all of a zone's custom security rules in one ordered list, so this resource owns
-# every rule of akatsuki.gg: add rules here, not in the dashboard.
+# Cloudflare keeps all of a zone's custom rules in one ordered list, so this resource owns every
+# custom rule of akatsuki.gg: add them here, not in the dashboard. The Free plan allows five.
 resource "cloudflare_ruleset" "custom_rules" {
   zone_id = var.cloudflare_zone_id
-  name    = "Custom rules"
+  name    = "default"
   kind    = "zone"
   phase   = "http_request_firewall_custom"
 
-  # Scrapers posing as browsers change address on every request, so neither rate limits nor user
-  # agents stop them. cf.client.bot is true for the crawlers Cloudflare has verified, such as
-  # search engines.
+  # The lists of addresses are kept in the Cloudflare account
+  rules {
+    description = "2024-07-19 ddos ips block"
+    expression  = "(ip.src in $2024_07_19_ddos_ips) or (ip.src in $2024_07_19_ddos_ips_2)"
+    action      = "block"
+  }
+
+  # Scrapers posing as browsers change address on nearly every request, so neither rate limits nor
+  # user agents stop them. cf.client.bot is true for the crawlers Cloudflare has verified, such as
+  # search engines. The website ignores the case of paths, hence lower(). This comes before "allow osu!", whose user agent anyone can send.
   rules {
     description = "Challenge visitors to profiles, except verified crawlers"
-    expression  = "(http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\"} and starts_with(http.request.uri.path, \"/u/\") and not cf.client.bot)"
+    expression  = "(http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\"} and starts_with(lower(http.request.uri.path), \"/u/\") and not cf.client.bot)"
     action      = "managed_challenge"
+  }
+
+  # Lets the game past the rules below this one, and past Cloudflare's rate limits, managed rules
+  # and bot protection
+  rules {
+    description = "allow osu!"
+    expression  = "(http.user_agent eq \"osu!\")"
+    action      = "skip"
+
+    action_parameters {
+      ruleset = "current"
+      phases = [
+        "http_ratelimit",
+        "http_request_firewall_managed",
+        "http_request_sbfm",
+      ]
+    }
+
+    logging {
+      enabled = true
+    }
   }
 }

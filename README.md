@@ -19,7 +19,7 @@ config/
   thanos/                   # Object storage config template (bucket.yml.tpl)
   vault/                    # HashiCorp Vault config
   apt/, cron/, logrotate/, systemd/  # apt periodic settings, host cron jobs and their log rotation, journald limits
-tf/                         # Terraform (Hetzner Cloud server and firewall, Cloudflare DNS and security rules)
+tf/                         # Terraform (Hetzner Cloud server and firewall, Cloudflare DNS and custom rules)
 scripts/                    # Firewall, metrics backfill, Docker restart counts for node-exporter
 systemd/                    # Unit that re-applies the firewall at boot
 setup.sh                    # Server bootstrap (full provisioning)
@@ -180,7 +180,7 @@ Application images are built and deployed from each service's own repo; their de
 
 ## Rebuilding the server
 
-1. **Terraform** (`tf/`) creates the server, its firewall, the DNS records, and Cloudflare's security rules for akatsuki.gg. It runs in CI (`.github/workflows/terraform.yml`): pull requests that touch `tf/` get a plan, and merges to `main` apply it, using the repository secrets `HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`, `SSH_PUBLIC_KEY`, and `WASABI_ACCESS_KEY` / `WASABI_SECRET_KEY` (the state bucket). DNS records point at the server's address, so a new server updates them. The server has `prevent_destroy`, so CI can never delete or replace it.
+1. **Terraform** (`tf/`) creates the server, its firewall, the DNS records, and Cloudflare's custom rules for akatsuki.gg. It runs in CI (`.github/workflows/terraform.yml`): pull requests that touch `tf/` get a plan, and merges to `main` apply it, using the repository secrets `HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`, `SSH_PUBLIC_KEY`, and `WASABI_ACCESS_KEY` / `WASABI_SECRET_KEY` (the state bucket). DNS records point at the server's address, so a new server updates them. The server has `prevent_destroy`, so CI can never delete or replace it.
 2. **Origin certificate**: install the Cloudflare origin certificate at `/etc/ssl/certs/akatsuki-origin.pem` and its key at `/etc/ssl/private/akatsuki-origin.key`.
 3. **Bootstrap**: clone this repo to `/opt/akatsuki/hetzner-infra`, create `.env` from `.env.example`, then run `set -a && source .env && set +a && ./setup.sh`.
 4. Follow the manual steps `setup.sh` prints at the end (unseal Vault, create `/opt/akatsuki/.env`, restore MySQL, start services).
