@@ -10,6 +10,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # bancho-service-rs: remove dead sessions, clean up streams
 */5 * * * * root cd /opt/akatsuki && docker compose run --rm --no-deps bancho-service-rs-cleanup-cron >> /opt/akatsuki/logs/bancho-service-rs-cleanup-cron.log 2>&1
 
+# beatmaps-service: import the tags that osu! players give beatmaps (Mondays at 08:00 UTC)
+0 8 * * 1 root cd /opt/akatsuki && docker compose run --rm --no-deps beatmaps-service-import-tags-cron >> /opt/akatsuki/logs/beatmaps-service-import-tags-cron.log 2>&1
+
 # sql-backup: dump all tables to S3 (daily at 04:00 UTC)
 0 4 * * * root cd /opt/akatsuki/sql-backup-job && ./backup.sh >> /opt/akatsuki/logs/sql-backup.log 2>&1
 

@@ -4,6 +4,7 @@
 /opt/akatsuki/logs/new-cron.log
 /opt/akatsuki/logs/profile-history-crawler.log
 /opt/akatsuki/logs/bancho-service-rs-cleanup-cron.log
+/opt/akatsuki/logs/beatmaps-service-import-tags-cron.log
 /opt/akatsuki/logs/sql-backup.log
 /opt/akatsuki/logs/sql-backup-retention.log
 /opt/akatsuki/logs/docker-image-prune.log

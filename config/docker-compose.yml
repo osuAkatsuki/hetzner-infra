@@ -279,6 +279,19 @@ services:
       APP_PORT: "8085"
     profiles: ["cron"]
 
+  beatmaps-service-import-tags-cron:
+    image: ghcr.io/osuakatsuki/beatmaps-service:latest
+    extra_hosts: *extra-hosts
+    logging: *json-log-rotation
+    entrypoint: ["bash", "-c", "set -a && source /scripts/bootstrap.sh"]
+    environment:
+      <<: *vault-env
+      APP_ENV: "production"
+      APP_COMPONENT: "import_beatmap_tags"
+      APP_PORT: "8081"
+    mem_limit: 1g
+    profiles: ["cron"]
+
   bancho-service-rs-cleanup-cron:
     image: ghcr.io/osuakatsuki/bancho-service-rs:latest
     extra_hosts: *extra-hosts
