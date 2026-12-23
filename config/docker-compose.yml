@@ -93,6 +93,9 @@ services:
       <<: *vault-env
       APP_ENV: "production"
       APP_COMPONENT: "processor"
+      OSU_FILES_DIR: "/osu-files"
+    volumes:
+      - /opt/akatsuki/osu-files:/osu-files:ro
 
   # === Web frontends ===
 
