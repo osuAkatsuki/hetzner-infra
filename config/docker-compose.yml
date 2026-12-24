@@ -54,6 +54,7 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "api"
       APP_PORT: "7001"
+      NACHALO_KONCA_BASE_URL: "http://nachalo-konca-api:8088"
 
   beatmaps-service:
     image: ghcr.io/osuakatsuki/beatmaps-service:latest
@@ -209,6 +210,20 @@ services:
       <<: *vault-env
       APP_ENV: "production"
       APP_COMPONENT: "amqp-processor"
+
+  # Only score-service-rs asks it, over the network that the containers share, so it has no port on the host
+  nachalo-konca-api:
+    image: ghcr.io/osuakatsuki/nachalo-konca:latest
+    restart: unless-stopped
+    extra_hosts: *extra-hosts
+    logging: *json-log-rotation
+    mem_limit: 512m
+    entrypoint: ["bash", "-c", "set -a && source /scripts/bootstrap.sh"]
+    environment:
+      <<: *vault-env
+      APP_ENV: "production"
+      APP_COMPONENT: "api"
+      API_PORT: "8088"
 
   air-conditioning-service:
     image: ghcr.io/osuakatsuki/air-conditioning-service:latest
