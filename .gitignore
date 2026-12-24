@@ -21,8 +21,9 @@ config/thanos/bucket.yml
 
 # Backups & dumps
 *.sql
-# Not a dump: the grants of Grafana's MySQL user
+# Not dumps: the grants of MySQL users
 !config/mysql/grafana_ro.sql
+!config/mysql/management_discord_bot.sql
 *.sql.gz
 *.dump
 /tmp/

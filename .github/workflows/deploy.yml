@@ -51,6 +51,8 @@ jobs:
             bash scripts/apply-mysql-config.sh
             # What Grafana's MySQL user may read, applied every time so that the file is what's in effect
             mysql < config/mysql/grafana_ro.sql
+            # The same for the management bot
+            mysql < config/mysql/management_discord_bot.sql
             cp config/cron/akatsuki /etc/cron.d/akatsuki
             chmod 644 /etc/cron.d/akatsuki
             cmp config/cron/akatsuki /etc/cron.d/akatsuki
