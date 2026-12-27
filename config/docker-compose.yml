@@ -54,7 +54,6 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "api"
       APP_PORT: "7001"
-      NACHALO_KONCA_BASE_URL: "http://nachalo-konca-api:8088"
 
   beatmaps-service:
     image: ghcr.io/osuakatsuki/beatmaps-service:latest
