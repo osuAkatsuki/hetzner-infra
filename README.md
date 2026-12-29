@@ -67,10 +67,11 @@ cd mysql-database
 mysql -u root -e "CREATE DATABASE akatsuki;"
 
 # Apply migrations (they're numbered and forward-only)
-for f in migrations/*.up.sql; do
-  mysql -u root akatsuki < "$f"
-done
+brew install golang-migrate
+migrate -path migrations -database "mysql://root@tcp(127.0.0.1:3306)/akatsuki" up
 ```
+
+Production applies them with [golang-migrate](https://github.com/golang-migrate/migrate) too. The `mysql` client can't: it splits the triggers in them at every `;`.
 
 This creates ~60 tables: `users`, `scores`, `beatmaps`, `clans`, etc.
 
@@ -185,6 +186,8 @@ Application images are built and deployed from each service's own repo; their de
 3. **Bootstrap**: clone this repo to `/opt/akatsuki/hetzner-infra`, create `.env` from `.env.example`, then run `set -a && source .env && set +a && ./setup.sh`.
 4. Follow the manual steps `setup.sh` prints at the end (unseal Vault, create `/opt/akatsuki/.env`, restore MySQL, start services).
    Backups contain the `akatsuki` database but not MySQL's accounts, so recreate those by hand after restoring. Each service's password is in its Vault entry. `grafana_ro` and `management_discord_bot` are the exceptions: every deploy applies their files in `config/mysql/`, which create them locked if they're missing, so they only need their passwords (`ALTER USER … IDENTIFIED BY … ACCOUNT UNLOCK`).
+
+   Start with `database-migrations`, which owns the triggers of `beatmaps`: nothing can write to that table until it exists. Tables are backed up one after the other, so once the services are configured, run performance-service's [`repair_play_counts`](https://github.com/osuAkatsuki/performance-service#play-counts-of-beatmapsets), which corrects what the triggers count.
 
 Secrets are kept out of the repo, in these files on the host:
 
