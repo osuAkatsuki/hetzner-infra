@@ -15,7 +15,7 @@ config/
   grafana/provisioning/     # Datasources, dashboards (Host is the home dashboard), alert rules and their Discord contact point
   prometheus/               # Prometheus scrape config
   loki/                     # Log storage config
-  alloy/                    # Collector: container, journal, host-file and cron logs; MySQL, Redis, per-container and per-process metrics
+  alloy/                    # Collector: container, journal, host-file and cron logs; MySQL, Redis, per-container and per-process metrics; request metrics from the access log
   thanos/                   # Object storage config template (bucket.yml.tpl)
   vault/                    # HashiCorp Vault config
   apt/, cron/, logrotate/, systemd/  # apt periodic settings, host cron jobs and their log rotation, journald limits
