@@ -46,3 +46,30 @@ resource "cloudflare_tiered_cache" "akatsuki" {
 
   depends_on = [cloudflare_argo_tiered_caching.akatsuki]
 }
+
+locals {
+  cache_settings = {
+    # 0 is "Respect Existing Headers": browsers keep files as long as our services and nginx say. Any
+    # other value is a minimum that replaces shorter times.
+    browser_cache_ttl = 0
+    # "Standard" in the dashboard: each query string is a file of its own
+    cache_level      = "aggressive"
+    always_online    = "off"
+    development_mode = "off"
+  }
+}
+
+resource "cloudflare_zone_setting" "cache" {
+  for_each = local.cache_settings
+
+  zone_id    = var.cloudflare_zone_id
+  setting_id = each.key
+  value      = each.value
+}
+
+import {
+  for_each = local.cache_settings
+
+  to = cloudflare_zone_setting.cache[each.key]
+  id = "${var.cloudflare_zone_id}/${each.key}"
+}
