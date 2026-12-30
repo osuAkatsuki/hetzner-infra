@@ -90,6 +90,8 @@ if [ -z "${RABBITMQ_PASS:-}" ]; then
 fi
 rabbitmqctl add_user rmq "$RABBITMQ_PASS" 2>/dev/null || rabbitmqctl change_password rmq "$RABBITMQ_PASS"
 rabbitmqctl set_permissions -p / rmq '.*' '.*' '.*'
+# Queue metrics, which Alloy collects
+rabbitmq-plugins enable rabbitmq_prometheus
 
 echo "=== Configuring PostgreSQL ==="
 if [ -z "${POSTGRES_K8S_PASS:-}" ]; then

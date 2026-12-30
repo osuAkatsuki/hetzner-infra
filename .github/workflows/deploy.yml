@@ -97,6 +97,9 @@ jobs:
             fi
             # Vault requires a manual restart, because it starts sealed
 
+            # Takes effect without a restart, and does nothing when it's already on
+            rabbitmq-plugins enable rabbitmq_prometheus
+
             # Apply docker-compose.yml: recreates containers whose config changed, starts any that are
             # stopped, and removes those of services it no longer declares. Cron services are
             # profile-gated and stay off. This doesn't pull images; each app's own deploy pulls its image.

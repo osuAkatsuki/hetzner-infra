@@ -161,6 +161,157 @@ groups:
         notification_settings:
           receiver: Discord alerts
 
+      - uid: memory-low
+        title: Memory low
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Without memory to spare, the kernel kills a process, and MySQL is the largest
+              expr: 100 * node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: lt, params: [10] } }]
+        for: 5m
+        # Root disk space low already says when node-exporter stops reporting
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ with $values.A }}{{ printf "%.1f" .Value }}% of the server''s memory is available.{{ end }}'
+          description: The Processes and Containers dashboards show what uses it.
+        notification_settings:
+          receiver: Discord alerts
+
+      - uid: mysql-connections-high
+        title: MySQL almost out of connections
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # At the limit, MySQL refuses every service, and its exporter too, which looks like MySQL being down
+              expr: max(mysql_global_status_threads_connected{job="integrations/mysql"}) / max(mysql_global_variables_max_connections{job="integrations/mysql"})
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0.6] } }]
+        for: 1m
+        # MySQL down already says when its exporter stops reporting
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ with $values.A }}{{ humanizePercentage .Value }} of MySQL''s connections are in use.{{ end }}'
+          description: At 100%, services get "Too many connections". Usually something slow or locked holds them; the MySQL dashboard's Process States show what they wait for.
+        notification_settings:
+          receiver: Discord alerts
+
+      - uid: vault-sealed
+        title: Vault sealed or down
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # 1 while Vault is unsealed
+              expr: probe_success{job="integrations/blackbox/vault"}
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: lt, params: [1] } }]
+        for: 2m
+        # No data means Alloy isn't reporting, so Vault isn't being watched
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: 'Vault is sealed or not answering.'
+          description: Services read their secrets from it as they start, so none can restart or deploy. It starts sealed; unseal it with `vault operator unseal`.
+        notification_settings:
+          receiver: Discord alerts
+
+  - orgId: 1
+    name: Queues
+    folder: Server alerts
+    interval: 1m
+    rules:
+      - uid: queue-backlog
+        title: Queue falling behind
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # The queues that players fill as they play, which are empty nearly always. Recalculations fill
+              # others with thousands of messages on purpose.
+              expr: max by (queue) (rabbitmq_detailed_queue_messages{job="rabbitmq", queue=~"score_submission_.+|bancho_login_.+", queue!~".+_(error|skipped)"})
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [100] } }]
+        for: 10m
+        # No data means RabbitMQ or its metrics plugin is down
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: '{{ with $values.A }}{{ .Value }} messages wait in {{ $labels.queue }}.{{ else }}RabbitMQ has stopped reporting its queues.{{ end }}'
+          description: Its consumer is stopped, stuck or too slow. The Queues dashboard shows whether it has one.
+        notification_settings:
+          receiver: Discord alerts
+
+      - uid: error-queue-growing
+        title: Messages are failing
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Consumers move what they fail to handle to a queue ending in _error, which nothing reads
+              expr: max by (queue) (delta(rabbitmq_detailed_queue_messages{job="rabbitmq", queue=~".+_error"}[1h]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [10] } }]
+        for: 1m
+        # Queue falling behind already says when RabbitMQ stops reporting
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ with $values.A }}About {{ printf "%.0f" .Value }} messages were moved to {{ $labels.queue }} in the last hour.{{ end }}'
+          description: The Queues dashboard shows since when, and the log of the queue's consumer in Loki why.
+        notification_settings:
+          receiver: Discord alerts
+
   - orgId: 1
     name: Daily jobs
     folder: Server alerts
