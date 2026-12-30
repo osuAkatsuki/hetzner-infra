@@ -10,10 +10,10 @@ resource "cloudflare_ruleset" "cache_rules" {
     # Cloudflare only caches addresses with a file extension by default, and avatars have none.
     # assets-service says in its answers which ones to keep and for how long, and clears a player's
     # avatar when it changes. Without the query string, nobody can get past the cache by making some
-    # up. Profile backgrounds need theirs, as it changes with the picture.
+    # up.
     {
       description = "Cache avatars"
-      expression  = "(http.host eq \"a.akatsuki.gg\" and not starts_with(http.request.uri.path, \"/profile-backgrounds\"))"
+      expression  = "(http.host eq \"a.akatsuki.gg\")"
       action      = "set_cache_settings"
       action_parameters = {
         cache       = true
