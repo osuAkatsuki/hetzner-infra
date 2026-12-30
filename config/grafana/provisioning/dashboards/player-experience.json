@@ -467,7 +467,7 @@
     {
       "type": "timeseries",
       "title": "Submissions per minute, by what the game got back",
-      "description": "The game gets HTTP 200 whatever happens, so this goes by the size of the reply. \"No rankings\" is one and the same reply for a failed play, a map without rankings, and a score that was refused.",
+      "description": "The game gets HTTP 200 whatever happens, so this goes by the size of the reply. A failed play, a score that was already sent, and a refused score or map all get the same reply.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -525,7 +525,7 @@
     {
       "type": "stat",
       "title": "Not accepted, over the selected time",
-      "description": "\"Failing on our side\" is an empty reply: score-service-rs hit an unexpected error, and the game tries again. The first of a kind after Alloy restarts isn't counted.",
+      "description": "\"Failing on our side\" is an empty reply: score-service-rs hit an unexpected error, and the game tries again. Players locked out after too many wrong passwords get it too.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -590,7 +590,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (reply) (increase(nginx_request_duration_seconds_count{endpoint=\"Score submission\", reply!~\"Rankings shown|No rankings.*\"}[$__range]))",
+          "expr": "sum by (reply) (increase(nginx_request_duration_seconds_count{endpoint=\"Score submission\", reply!~\"Accepted|Failed play.*\"}[$__range]))",
           "legendFormat": "{{reply}}",
           "instant": true,
           "datasource": {
@@ -623,7 +623,7 @@
     {
       "type": "timeseries",
       "title": "osu! API calls that were skipped or failed",
-      "description": "From beatmaps-service's log. It skips calls past 600 a minute, its own limit for all of Akatsuki, and all calls while osu! is refusing them. It doesn't log the calls that work.",
+      "description": "From beatmaps-service's log. \"Skipped\": past its own limit for all of Akatsuki, 10 a second. \"Opened\": osu! refuses or fails, so all calls stop for a while; those aren't logged one by one, and neither are the calls that work.",
       "datasource": {
         "type": "loki",
         "uid": "loki"

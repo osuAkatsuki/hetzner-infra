@@ -1,5 +1,5 @@
 // Collects logs into Loki and MySQL/Redis metrics into Prometheus. Runs on the host network,
-// so 127.0.0.1 is the host. Also turns nginx's access log into metrics, which Prometheus scrapes.
+// so 127.0.0.1 is the host.
 
 // === Logs ===
 
@@ -233,7 +233,7 @@ loki.process "access_log" {
 			selector = `{status="200"}`
 
 			stage.static_labels {
-				values = {reply = "Rankings shown"}
+				values = {reply = "Accepted"}
 			}
 		}
 
@@ -249,7 +249,7 @@ loki.process "access_log" {
 			selector = `{status="200", bytes="9"}`
 
 			stage.static_labels {
-				values = {reply = "No rankings (failed play, map without them, or refused)"}
+				values = {reply = "Failed play, duplicate, or refused"}
 			}
 		}
 
@@ -297,7 +297,7 @@ loki.process "access_log" {
 			prefix      = "nginx_"
 			source      = "took"
 			buckets     = [0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30]
-			// A series that's removed starts from 0 again, and its first request isn't counted
+			// Otherwise a series that isn't used for 5 minutes is removed, and starts from 0 again
 			max_idle_duration = "720h"
 		}
 	}
