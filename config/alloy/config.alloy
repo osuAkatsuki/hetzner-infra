@@ -51,6 +51,20 @@ discovery.relabel "containers" {
 loki.source.docker "containers" {
 	host       = "unix:///var/run/docker.sock"
 	targets    = discovery.relabel.containers.output
+	forward_to = [loki.process.containers.receiver]
+}
+
+// Failed logins hold people's IP addresses, so Loki keeps them for a shorter time than the
+// rest, which it can only tell by a label
+loki.process "containers" {
+	stage.match {
+		selector = `{service=~".+"} |= "\"event\":\"failed_login\""`
+
+		stage.static_labels {
+			values = {event = "failed_login"}
+		}
+	}
+
 	forward_to = [loki.write.local.receiver]
 }
 
