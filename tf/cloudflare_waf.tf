@@ -25,14 +25,19 @@ resource "cloudflare_ruleset" "custom_rules" {
     },
 
     # Scrapers that collect replays and beatmap pages from thousands of addresses, although robots.txt
-    # disallows both. AS45102 is Alibaba Cloud. The other one always sends the same outdated Chrome's
-    # user agent. osu.akatsuki.gg answers the same addresses, and the game asks it for neither.
+    # disallows both. AS45102 is Alibaba Cloud. The second always sends the same outdated Chrome's
+    # user agent. The third claims to come from Google in Chrome on Linux. osu.akatsuki.gg answers the
+    # same addresses, and the game asks it for neither.
     {
       description = "Challenge scrapers of replays and beatmap pages"
       expression = join(" and ", [
         "http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\" \"osu.akatsuki.gg\"}",
         "(starts_with(lower(http.request.uri.path), \"/b/\") or starts_with(lower(http.request.uri.path), \"/web/replays/\"))",
-        "(ip.src.asnum eq 45102 or http.user_agent eq \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36\")",
+        "(${join(" or ", [
+          "ip.src.asnum eq 45102",
+          "http.user_agent eq \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36\"",
+          "(http.referer eq \"https://www.google.com/\" and http.user_agent eq \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36\")",
+        ])})",
       ])
       action = "managed_challenge"
     },
