@@ -73,10 +73,19 @@ jobs:
             python3 scripts/apply-docker-config.py
             install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
             install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
+            # Redis needs the library too, but MySQL should keep it if Redis goes
+            apt-mark manual libjemalloc2
+            test -e /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
+            install -D -m 0644 systemd/mysql.service.d/jemalloc.conf /etc/systemd/system/mysql.service.d/jemalloc.conf
             systemctl daemon-reload
             # The unit's setting applies from MySQL's next start on, so set it for the running one too
             if systemctl is-active -q mysql; then
-              choom -n "$(systemctl show mysql -p OOMScoreAdjust --value)" -p "$(systemctl show mysql -p MainPID --value)"
+              mysql_pid=$(systemctl show mysql -p MainPID --value)
+              choom -n "$(systemctl show mysql -p OOMScoreAdjust --value)" -p "$mysql_pid"
+              # A running program can't change its allocator, and a restart takes the game offline, so that's done by hand
+              if ! grep -q libjemalloc "/proc/$mysql_pid/maps"; then
+                echo "MySQL runs without jemalloc until it's restarted: systemctl restart mysql"
+              fi
             fi
             systemctl enable akatsuki-firewall.service
 

@@ -21,7 +21,7 @@ config/
   apt/, cron/, logrotate/, systemd/  # apt periodic settings, host cron jobs and their log rotation, journald limits
 tf/                         # Terraform (Hetzner Cloud server and firewall, Cloudflare DNS and custom rules)
 scripts/                    # Firewall, metrics backfill, Docker restart counts for node-exporter
-systemd/                    # Unit that re-applies the firewall at boot
+systemd/                    # Unit that re-applies the firewall at boot, and how MySQL's service runs
 setup.sh                    # Server bootstrap (full provisioning)
 ```
 
@@ -174,6 +174,7 @@ Push to `main` triggers CI (`.github/workflows/deploy.yml`), which SSHes to the 
 - Applies the firewall and enables `akatsuki-firewall.service`, which re-applies it at boot.
 - Makes Docker match `config/docker/daemon.json` (`scripts/apply-docker-config.py`): it reloads Docker for settings that Docker reloads, and restarts it only for others. Docker runs with `live-restore`, so a restart keeps containers running, and their published ports stop answering for about a second; the script refuses a restart without it.
 - Makes MySQL match `config/mysql/99-akatsuki.cnf` (`scripts/apply-mysql-config.sh`): it changes settings while MySQL runs where MySQL allows it, and restarts MySQL only if a setting that can't change live differs. A file that MySQL would refuse at startup fails the deploy, and the previous file stays.
+- Installs `systemd/mysql.service.d/`, which makes MySQL the last to be killed when memory runs out, and gives it the allocator jemalloc. The allocator only changes when MySQL starts, so the deploy says so if the running one doesn't have it yet.
 - Restarts Redis if `redis.conf` changed. CI never restarts MySQL or Vault; restart those by hand (Vault then needs unsealing).
 - Runs `docker compose up -d`, which recreates containers whose definition changed and starts any that are stopped (cron services are profile-gated and stay off). Then restarts any container whose mounted config under `config/` changed after it started.
 
