@@ -102,7 +102,205 @@ local.file_match "host_files" {
 loki.source.file "host_files" {
 	targets       = local.file_match.host_files.targets
 	tail_from_end = true
-	forward_to    = [loki.write.local.receiver]
+	forward_to    = [loki.write.local.receiver, loki.process.access_log.receiver]
+}
+
+// Counts and times requests by what they're for, and score submissions by the reply. Prometheus
+// answers for weeks at once from these, where Loki would read every line of the access log.
+// The lines themselves go to Loki above; nothing leaves here but metrics.
+loki.process "access_log" {
+	forward_to = []
+
+	stage.match {
+		selector = `{log!="access"}`
+		action   = "drop"
+	}
+
+	// Lines look like: [time] ip - "GET host /path" 200 1234 "referer" "agent" time=1.0 took=0.012 ...
+	stage.regex {
+		expression = `^\[[^\]]*\] \S* - "\S+ (?P<host>\S+) (?P<path>[^"]*)" (?P<status>\d+) (?P<bytes>\d+) .* time=\S+ took=(?P<took>\S+) `
+	}
+
+	stage.template {
+		source   = "address"
+		template = "{{ .host }}{{ .path }}"
+	}
+
+	stage.labels {
+		values = {address = "", status = "", bytes = ""}
+	}
+
+	// The last match wins, so the narrower addresses come later
+	stage.static_labels {
+		values = {endpoint = "Everything else"}
+	}
+
+	stage.match {
+		selector = `{address=~"akatsuki\\.gg/.*"}`
+
+		stage.static_labels {
+			values = {endpoint = "Website pages"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"akatsuki\\.gg/api/.*"}`
+
+		stage.static_labels {
+			values = {endpoint = "Website API"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"(osu\\.)?akatsuki\\.gg/web/replays/.*"}`
+
+		stage.static_labels {
+			values = {endpoint = "Website replays"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"(osu\\.akatsuki\\.gg/d|beatmaps\\.akatsuki\\.gg(/public)?/api/d)/.*"}`
+
+		stage.static_labels {
+			values = {endpoint = "Beatmap downloads"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"a\\.akatsuki\\.gg/.*"}`
+
+		stage.static_labels {
+			values = {endpoint = "Avatars"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"c[e0-9]?\\.akatsuki\\.gg/"}`
+
+		stage.static_labels {
+			values = {endpoint = "Bancho"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"osu\\.akatsuki\\.gg/web/[^/]+"}`
+
+		stage.static_labels {
+			values = {endpoint = "Other game requests"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"osu\\.akatsuki\\.gg/web/osu-osz2-getscores\\.php"}`
+
+		stage.static_labels {
+			values = {endpoint = "In-game leaderboards"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"osu\\.akatsuki\\.gg/web/osu-getreplay\\.php"}`
+
+		stage.static_labels {
+			values = {endpoint = "In-game replays"}
+		}
+	}
+
+	stage.match {
+		selector = `{address=~"osu\\.akatsuki\\.gg/web/osu-submit-modular-selector\\.php"}`
+
+		stage.static_labels {
+			values = {endpoint = "Score submission"}
+		}
+	}
+
+	// Each address would be a series of its own
+	stage.label_drop {
+		values = ["address", "filename", "job", "log"]
+	}
+
+	// score-service-rs answers every submission with 200, so what the player got is in the body.
+	// Each reply has its own length (osu_format in its src/models/osu/score_submission.rs).
+	stage.match {
+		selector = `{endpoint="Score submission"}`
+
+		stage.static_labels {
+			values = {reply = "HTTP error, or the player left"}
+		}
+
+		stage.match {
+			selector = `{status="200"}`
+
+			stage.static_labels {
+				values = {reply = "Accepted"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="0"}`
+
+			stage.static_labels {
+				values = {reply = "Failing on our side"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="9"}`
+
+			stage.static_labels {
+				values = {reply = "Failed play, duplicate, or refused"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="10"}`
+
+			stage.static_labels {
+				values = {reply = "Restricted"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="11"}`
+
+			stage.static_labels {
+				values = {reply = "Wrong password"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="13"}`
+
+			stage.static_labels {
+				values = {reply = "Unknown user"}
+			}
+		}
+
+		stage.match {
+			selector = `{status="200", bytes="14"}`
+
+			stage.static_labels {
+				values = {reply = "Unranked map"}
+			}
+		}
+	}
+
+	stage.label_drop {
+		values = ["bytes"]
+	}
+
+	stage.metrics {
+		metric.histogram {
+			name        = "request_duration_seconds"
+			description = "How long nginx took to answer requests, from their first byte to the last one of the answer."
+			prefix      = "nginx_"
+			source      = "took"
+			buckets     = [0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30]
+			// Otherwise a series that isn't used for 5 minutes is removed, and starts from 0 again
+			max_idle_duration = "720h"
+		}
+	}
 }
 
 // Host cron jobs (config/cron/akatsuki) append their output to /opt/akatsuki/logs/<job>.log.

@@ -395,6 +395,9 @@ services:
       - "--storage.tsdb.max-block-duration=2h"
       - "--web.listen-address=127.0.0.1:9090"
       - "--web.enable-remote-write-receiver"
+      # Counts what a new series already holds at its first scrape. Without it, a short burst of errors
+      # doesn't show if it's the first of its kind since Alloy started.
+      - "--enable-feature=created-timestamp-zero-ingestion"
 
   thanos-sidecar:
     image: thanosio/thanos:v0.41.0

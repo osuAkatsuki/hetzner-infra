@@ -12,3 +12,14 @@ scrape_configs:
   - job_name: "prometheus"
     static_configs:
       - targets: ["127.0.0.1:9090"]
+
+  # The metrics that Alloy makes from nginx's access log, without the ones about Alloy itself
+  - job_name: "nginx"
+    static_configs:
+      - targets: ["127.0.0.1:12345"]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "nginx_.+"
+        action: keep
+      - regex: "component_id|component_path"
+        action: labeldrop
