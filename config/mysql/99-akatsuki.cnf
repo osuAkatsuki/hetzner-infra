@@ -32,3 +32,10 @@ skip-log-bin
 
 # Logging
 log_error = /var/log/mysql/error.log
+
+# How much of each query the "MySQL queries" dashboard can show, in bytes. Queries that only differ after it count as one.
+# The longest, the website's beatmap search, needs between 2048 and 4096.
+max_digest_length = 4096
+performance_schema_max_digest_length = 4096
+# This history is turned off, but MySQL would reserve 60 MB for it at that length
+performance_schema_events_statements_history_long_size = 0
