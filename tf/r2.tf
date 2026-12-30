@@ -20,6 +20,17 @@ resource "cloudflare_r2_bucket" "assets" {
   }
 }
 
+# Where players get the pictures. Cloudflare answers these by itself, so our server never sees them. It
+# keeps them as long as their Cache-Control header says, because their names end in .webp.
+resource "cloudflare_r2_custom_domain" "assets" {
+  account_id  = local.cloudflare_account_id
+  zone_id     = var.cloudflare_zone_id
+  bucket_name = cloudflare_r2_bucket.assets.name
+  domain      = "media.akatsuki.gg"
+  enabled     = true
+  min_tls     = "1.2"
+}
+
 # The files as players sent them, only for reports of abuse. Photos can tell where somebody lives, so
 # never give this bucket a public address.
 resource "cloudflare_r2_bucket" "originals" {
@@ -54,16 +65,4 @@ resource "cloudflare_r2_bucket_lock" "originals" {
       }
     },
   ]
-}
-
-# These were created before Terraform managed them. Once they're in state, these blocks can go.
-
-import {
-  to = cloudflare_r2_bucket.assets
-  id = "${local.cloudflare_account_id}/akatsuki-assets/default"
-}
-
-import {
-  to = cloudflare_r2_bucket.originals
-  id = "${local.cloudflare_account_id}/akatsuki-originals/default"
 }
