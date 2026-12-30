@@ -1,4 +1,4 @@
-// Collects logs into Loki and MySQL/Redis metrics into Prometheus. Runs on the host network,
+// Collects logs into Loki, and metrics of MySQL, Redis, RabbitMQ and Vault into Prometheus. Runs on the host network,
 // so 127.0.0.1 is the host.
 
 // === Logs ===
@@ -398,12 +398,41 @@ prometheus.exporter.process "host" {
 	}
 }
 
+// Whether Vault is unsealed: only then does it answer this with 200. Its own metrics would need a
+// setting that it reads at its start, and it starts sealed.
+prometheus.exporter.blackbox "vault" {
+	config = `{modules: {ok: {prober: http, timeout: 5s}}}`
+
+	target {
+		name    = "vault"
+		address = "http://127.0.0.1:8200/v1/sys/health"
+		module  = "ok"
+	}
+}
+
+// RabbitMQ's own exporter, the rabbitmq_prometheus plugin, with the size and consumers of each queue
+prometheus.scrape "rabbitmq" {
+	targets = [{
+		"__address__" = "127.0.0.1:15692",
+		"instance"    = "akatsuki-production",
+	}]
+	job_name     = "rabbitmq"
+	metrics_path = "/metrics/detailed"
+	params       = {
+		"vhost"  = ["/"],
+		"family" = ["queue_coarse_metrics", "queue_consumer_count"],
+	}
+	scrape_interval = "15s"
+	forward_to      = [prometheus.remote_write.local.receiver]
+}
+
 discovery.relabel "exporters" {
 	targets = array.concat(
 		prometheus.exporter.mysql.default.targets,
 		prometheus.exporter.redis.default.targets,
 		prometheus.exporter.cadvisor.containers.targets,
 		prometheus.exporter.process.host.targets,
+		prometheus.exporter.blackbox.vault.targets,
 	)
 
 	rule {
