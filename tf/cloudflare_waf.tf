@@ -6,41 +6,43 @@ resource "cloudflare_ruleset" "custom_rules" {
   kind    = "zone"
   phase   = "http_request_firewall_custom"
 
-  # The lists of addresses are kept in the Cloudflare account
-  rules {
-    description = "2024-07-19 ddos ips block"
-    expression  = "(ip.src in $2024_07_19_ddos_ips) or (ip.src in $2024_07_19_ddos_ips_2)"
-    action      = "block"
-  }
+  rules = [
+    # The lists of addresses are kept in the Cloudflare account
+    {
+      description = "2024-07-19 ddos ips block"
+      expression  = "(ip.src in $2024_07_19_ddos_ips) or (ip.src in $2024_07_19_ddos_ips_2)"
+      action      = "block"
+    },
 
-  # Scrapers posing as browsers change address on nearly every request, so neither rate limits nor
-  # user agents stop them. cf.client.bot is true for the crawlers Cloudflare has verified, such as
-  # search engines. The website ignores the case of paths, hence lower(). This comes before
-  # "allow osu!", whose user agent anyone can send.
-  rules {
-    description = "Challenge visitors to profiles, except verified crawlers"
-    expression  = "(http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\"} and starts_with(lower(http.request.uri.path), \"/u/\") and not cf.client.bot)"
-    action      = "managed_challenge"
-  }
+    # Scrapers posing as browsers change address on nearly every request, so neither rate limits nor
+    # user agents stop them. cf.client.bot is true for the crawlers Cloudflare has verified, such as
+    # search engines. The website ignores the case of paths, hence lower(). This comes before
+    # "allow osu!", whose user agent anyone can send.
+    {
+      description = "Challenge visitors to profiles, except verified crawlers"
+      expression  = "(http.host in {\"akatsuki.gg\" \"www.akatsuki.gg\"} and starts_with(lower(http.request.uri.path), \"/u/\") and not cf.client.bot)"
+      action      = "managed_challenge"
+    },
 
-  # Lets the game past the rules below this one, and past Cloudflare's rate limits, managed rules
-  # and bot protection
-  rules {
-    description = "allow osu!"
-    expression  = "(http.user_agent eq \"osu!\")"
-    action      = "skip"
+    # Lets the game past the rules below this one, and past Cloudflare's rate limits, managed rules
+    # and bot protection
+    {
+      description = "allow osu!"
+      expression  = "(http.user_agent eq \"osu!\")"
+      action      = "skip"
 
-    action_parameters {
-      ruleset = "current"
-      phases = [
-        "http_ratelimit",
-        "http_request_firewall_managed",
-        "http_request_sbfm",
-      ]
-    }
+      action_parameters = {
+        ruleset = "current"
+        phases = [
+          "http_ratelimit",
+          "http_request_firewall_managed",
+          "http_request_sbfm",
+        ]
+      }
 
-    logging {
-      enabled = true
-    }
-  }
+      logging = {
+        enabled = true
+      }
+    },
+  ]
 }
