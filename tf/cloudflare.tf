@@ -1,4 +1,4 @@
-# Record names are relative to their zone, as the Cloudflare provider stores them
+# Record names include their zone, as the Cloudflare provider stores them
 
 locals {
   cmyui_xyz_zone_id = "3d498eac702151a0b0dbd5b4509f97be"
@@ -43,7 +43,7 @@ locals {
 
 # Proxied records keep the server's address behind Cloudflare
 
-resource "cloudflare_record" "apex" {
+resource "cloudflare_dns_record" "apex" {
   zone_id = var.cloudflare_zone_id
   name    = "akatsuki.gg"
   type    = "A"
@@ -52,18 +52,18 @@ resource "cloudflare_record" "apex" {
   ttl     = 1
 }
 
-resource "cloudflare_record" "cname" {
+resource "cloudflare_dns_record" "cname" {
   for_each = local.cname_subdomains
 
   zone_id = var.cloudflare_zone_id
-  name    = each.value
+  name    = "${each.value}.akatsuki.gg"
   type    = "CNAME"
   content = "akatsuki.gg"
   proxied = true
   ttl     = 1
 }
 
-resource "cloudflare_record" "mx" {
+resource "cloudflare_dns_record" "mx" {
   for_each = local.mx_records
 
   zone_id  = var.cloudflare_zone_id
@@ -75,11 +75,11 @@ resource "cloudflare_record" "mx" {
   ttl      = 1
 }
 
-resource "cloudflare_record" "atproto" {
+resource "cloudflare_dns_record" "atproto" {
   for_each = local.atproto_records
 
   zone_id = var.cloudflare_zone_id
-  name    = each.key
+  name    = "${each.key}.akatsuki.gg"
   type    = "TXT"
   content = "\"${each.value}\""
   proxied = false
@@ -87,9 +87,9 @@ resource "cloudflare_record" "atproto" {
 }
 
 # Only this cmyui.xyz record points at the server; the rest of the zone is unmanaged
-resource "cloudflare_record" "travel_cmyui_xyz" {
+resource "cloudflare_dns_record" "travel_cmyui_xyz" {
   zone_id = local.cmyui_xyz_zone_id
-  name    = "travel"
+  name    = "travel.cmyui.xyz"
   type    = "A"
   content = hcloud_server.production.ipv4_address
   proxied = true
