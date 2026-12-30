@@ -68,6 +68,9 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "api"
       APP_PORT: "8081"
+      OSU_FILES_DIR: "/osu-files"
+    volumes:
+      - /opt/akatsuki/osu-files:/osu-files
 
   performance-service-api:
     image: ghcr.io/osuakatsuki/performance-service:latest
@@ -306,6 +309,7 @@ services:
       APP_ENV: "production"
       APP_COMPONENT: "import_beatmap_tags"
       APP_PORT: "8081"
+      OSU_FILES_DIR: "/osu-files" # Only has to be set: this doesn't use the files
     mem_limit: 1g
     profiles: ["cron"]
 

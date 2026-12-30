@@ -139,7 +139,7 @@ Start services bottom-up: beatmaps-service first, then performance-service, then
 
 ### 6. S3 storage (optional)
 
-score-service-rs and beatmaps-service use S3 for replays and beatmap files. For local dev, you can use [MinIO](https://min.io/) as a local S3-compatible store:
+score-service-rs uses S3 for replays. beatmaps-service keeps beatmaps' `.osu` files in the folder `OSU_FILES_DIR` instead. For local dev, you can use [MinIO](https://min.io/) as a local S3-compatible store:
 
 ```bash
 docker run -d --name minio -p 9000:9000 -p 9001:9001 \
