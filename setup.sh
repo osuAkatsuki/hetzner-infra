@@ -24,7 +24,7 @@ echo "=== Installing system packages ==="
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
     docker.io docker-compose-v2 \
-    mysql-server redis-server rabbitmq-server \
+    mysql-server libjemalloc2 redis-server rabbitmq-server \
     postgresql postgresql-contrib postgresql-16-postgis-3 \
     nginx \
     python3-pip python3-venv \
@@ -35,6 +35,7 @@ echo "=== Configuring firewall ==="
 bash scripts/apply-firewall.sh
 install -m 0644 systemd/akatsuki-firewall.service /etc/systemd/system/akatsuki-firewall.service
 install -D -m 0644 systemd/mysql.service.d/oom.conf /etc/systemd/system/mysql.service.d/oom.conf
+install -D -m 0644 systemd/mysql.service.d/jemalloc.conf /etc/systemd/system/mysql.service.d/jemalloc.conf
 systemctl daemon-reload
 systemctl enable akatsuki-firewall.service
 
