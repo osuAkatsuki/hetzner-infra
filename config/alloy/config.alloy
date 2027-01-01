@@ -426,12 +426,20 @@ prometheus.scrape "rabbitmq" {
 	forward_to      = [prometheus.remote_write.local.receiver]
 }
 
+discovery.relabel "processes" {
+	targets = prometheus.exporter.process.host.targets
+
+	rule {
+		target_label = "instance"
+		replacement  = "akatsuki-production"
+	}
+}
+
 discovery.relabel "exporters" {
 	targets = array.concat(
 		prometheus.exporter.mysql.default.targets,
 		prometheus.exporter.redis.default.targets,
 		prometheus.exporter.cadvisor.containers.targets,
-		prometheus.exporter.process.host.targets,
 		prometheus.exporter.blackbox.vault.targets,
 	)
 
@@ -439,6 +447,13 @@ discovery.relabel "exporters" {
 		target_label = "instance"
 		replacement  = "akatsuki-production"
 	}
+}
+
+// Goes through all files of every process in /proc, which takes a quarter of Alloy's CPU if done every 15 seconds
+prometheus.scrape "processes" {
+	targets         = discovery.relabel.processes.output
+	scrape_interval = "1m"
+	forward_to      = [prometheus.relabel.exporters.receiver]
 }
 
 prometheus.scrape "exporters" {

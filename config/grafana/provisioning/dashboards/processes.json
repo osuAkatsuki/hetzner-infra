@@ -344,6 +344,7 @@
         {
           "refId": "A",
           "expr": "topk(10, sum by (groupname) (rate(namedprocess_namegroup_cpu_seconds_total{job=\"integrations/process\", groupname=~\"$process\"}[$__rate_interval]))) * 100",
+          "interval": "1m",
           "legendFormat": "{{groupname}}",
           "datasource": {
             "type": "prometheus",
@@ -460,6 +461,7 @@
         {
           "refId": "A",
           "expr": "topk(10, sum by (groupname) (rate(namedprocess_namegroup_read_bytes_total{job=\"integrations/process\", groupname=~\"$process\"}[$__rate_interval])))",
+          "interval": "1m",
           "legendFormat": "{{groupname}}",
           "datasource": {
             "type": "prometheus",
@@ -518,6 +520,7 @@
         {
           "refId": "A",
           "expr": "topk(10, sum by (groupname) (rate(namedprocess_namegroup_write_bytes_total{job=\"integrations/process\", groupname=~\"$process\"}[$__rate_interval])))",
+          "interval": "1m",
           "legendFormat": "{{groupname}}",
           "datasource": {
             "type": "prometheus",
